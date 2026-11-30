@@ -270,16 +270,38 @@ final class BrowserModel: NSObject, ObservableObject, WKNavigationDelegate, WKUI
         var lists: [WKContentRuleList] = []
         for file in files {
             let id = "cyberx-\(version)-\(file.deletingPathExtension().lastPathComponent)"
-            if let cached = await lookUp(ruleStore, id) {
-                lists.append(cached)
+            // Déjà compilée lors d'un lancement précédent (éventuellement en plusieurs morceaux) ?
+            let known = UserDefaults.standard.stringArray(forKey: id) ?? [id]
+            var cached: [WKContentRuleList] = []
+            for k in known { if let l = await lookUp(ruleStore, k) { cached.append(l) } }
+            if !cached.isEmpty && cached.count == known.count {
+                lists += cached
                 continue
             }
-            guard let json = try? String(contentsOf: file, encoding: .utf8),
-                  let compiled = await compile(ruleStore, id, json) else { continue }
-            lists.append(compiled)
+            guard let json = try? String(contentsOf: file, encoding: .utf8) else { continue }
+            let compiled = await compileSplitting(ruleStore, id, json, depth: 0)
+            UserDefaults.standard.set(compiled.map { $0.identifier }, forKey: id)
+            lists += compiled
         }
         ruleLists = lists
         tabs.forEach { applyRules(to: $0.webView, host: $0.url?.host) }
+    }
+
+    /// Compile une liste ; si WebKit la refuse (une règle invalide suffit), la coupe en deux
+    /// et réessaie, pour ne perdre que la partie fautive.
+    private func compileSplitting(_ store: WKContentRuleListStore, _ id: String, _ json: String, depth: Int) async -> [WKContentRuleList] {
+        if let list = await compile(store, id, json) { return [list] }
+        guard depth < 6,
+              let data = json.data(using: .utf8),
+              let rules = try? JSONSerialization.jsonObject(with: data) as? [Any], rules.count > 1 else { return [] }
+        let mid = rules.count / 2
+        var result: [WKContentRuleList] = []
+        for (n, part) in [Array(rules[..<mid]), Array(rules[mid...])].enumerated() {
+            guard let d = try? JSONSerialization.data(withJSONObject: part),
+                  let text = String(data: d, encoding: .utf8) else { continue }
+            result += await compileSplitting(store, "\(id)-\(n)", text, depth: depth + 1)
+        }
+        return result
     }
 
     private func lookUp(_ store: WKContentRuleListStore, _ id: String) async -> WKContentRuleList? {

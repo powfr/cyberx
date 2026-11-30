@@ -35,6 +35,22 @@ IGNORED_OPTS = {"match-case", "important", "all", "1p", "3p", "first-party", "th
 UNSUPPORTED = ("redirect", "removeparam", "csp", "rewrite", "replace", "header", "permissions", "urltransform",
                "denyallow", "to=", "method", "badfilter", "generichide", "elemhide", "specifichide", "genericblock",
                "document", "doc", "popunder", "app", "network", "jsonprune", "uritransform")
+try:  # Vérification des sélecteurs CSS (un seul invalide ferait rejeter toute la liste par WebKit)
+    import soupsieve
+except ImportError:
+    soupsieve = None
+
+
+def valid_selector(sel):
+    if soupsieve is None:
+        return True
+    try:
+        soupsieve.compile(sel)
+        return True
+    except Exception:
+        return False
+
+
 DOMAIN_RE = re.compile(r"^[a-z0-9.-]+$")
 SIMPLE_PATH_RE = re.compile(r"^[A-Za-z0-9_./=?&%-]+$")
 
@@ -106,7 +122,9 @@ def network_rule(line):
         url_filter = re.escape(pattern)
     else:
         return None, exception
-    url_filter = url_filter.replace(r"\/", "/").replace(r"\=", "=").replace(r"\&", "&").replace(r"\%", "%")
+    # WebKit n'accepte que peu d'échappements : on retire ceux qui sont inutiles hors crochets.
+    for esc in ("/", "=", "&", "%", "-", "_", "~", "#", ":", "!", ","):
+        url_filter = url_filter.replace("\\" + esc, esc)
     rule = {"trigger": {"url-filter": url_filter, **extra},
             "action": {"type": "ignore-previous-rules" if exception else "block"}}
     return rule, exception
@@ -121,7 +139,9 @@ def cosmetic(line, generic, specific):
         return
     domains, _, selector = line.partition("##")
     selector = selector.strip()
-    if not selector or any(e in selector for e in EXTENDED) or "{" in selector:
+    if not selector or any(e in selector for e in EXTENDED) or "{" in selector or not selector.isascii():
+        return
+    if not valid_selector(selector):
         return
     if not domains:
         generic.append(selector)
