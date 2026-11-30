@@ -1,4 +1,5 @@
 import SwiftUI
+import WebKit
 
 struct Suggestion: Identifiable {
     let icon: String
@@ -65,7 +66,7 @@ struct BottomBar: View {
                 }
             } else if !tab.showsStart {
                 Button {
-                    tab.isLoading ? tab.webView.stopLoading() : tab.webView.reload()
+                    if tab.isLoading { tab.webView.stopLoading() } else { tab.webView.reload() }
                 } label: {
                     Image(systemName: tab.isLoading ? "xmark" : "arrow.clockwise")
                         .font(.footnote.weight(.semibold))
