@@ -1,0 +1,51 @@
+# Projet Xcode de CyberX iPhone, généré par XcodeGen (voir .github/workflows/ios.yml).
+name: CyberX
+options:
+  bundleIdPrefix: com.powfr
+  deploymentTarget:
+    iOS: "17.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  CyberX:
+    type: application
+    platform: iOS
+    sources:
+      - path: CyberX
+    info:
+      path: Info.plist
+      properties:
+        CFBundleDisplayName: CyberX
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSRequiresIPhoneOS: true
+        UILaunchScreen:
+          UIColorName: ""
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoadsInWebContent: true
+        NSCameraUsageDescription: Un site demande l'accès à la caméra.
+        NSMicrophoneUsageDescription: Un site demande l'accès au micro.
+        NSLocationWhenInUseUsageDescription: Un site demande ta position.
+        NSPhotoLibraryAddUsageDescription: Enregistrer une image d'un site dans tes photos.
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.powfr.cyberx
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        TARGETED_DEVICE_FAMILY: "1,2"
+        CODE_SIGNING_ALLOWED: NO
+        CODE_SIGNING_REQUIRED: NO
+        CODE_SIGN_IDENTITY: ""

@@ -1,2 +1,6 @@
 target/
 *.tmp
+ios/build/
+ios/CyberX.xcodeproj/
+ios/CyberX/Blocklists/
+ios/Info.plist

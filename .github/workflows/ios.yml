@@ -1,0 +1,56 @@
+# Compile CyberX pour iPhone sur un Mac de GitHub et publie CyberX.ipa
+# (pré-version « ios-vX.Y.Z », à installer avec Sideloadly). N'interfère pas avec les mises à jour PC.
+name: iOS
+
+on:
+  push:
+    branches: [main]
+    paths: ['ios/**', '.github/workflows/ios.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  iphone:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Listes anti-pub (converties en règles WebKit)
+        run: |
+          curl -fsSL https://easylist.to/easylist/easylist.txt -o /tmp/easylist.txt
+          curl -fsSL https://easylist.to/easylist/easyprivacy.txt -o /tmp/easyprivacy.txt
+          curl -fsSL https://easylist-downloads.adblockplus.org/liste_fr.txt -o /tmp/liste_fr.txt || true
+          python3 ios/scripts/make_blocklist.py ios/CyberX/Blocklists /tmp/easylist.txt /tmp/easyprivacy.txt $( [ -s /tmp/liste_fr.txt ] && echo /tmp/liste_fr.txt )
+      - name: Projet Xcode
+        run: |
+          brew install xcodegen
+          cd ios && xcodegen generate
+      - name: Compiler
+        run: |
+          cd ios
+          xcodebuild -project CyberX.xcodeproj -target CyberX -configuration Release -sdk iphoneos \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            CURRENT_PROJECT_VERSION=${{ github.run_number }} -quiet build
+      - name: Fabriquer CyberX.ipa
+        run: |
+          mkdir -p Payload
+          cp -R ios/build/Release-iphoneos/CyberX.app Payload/
+          zip -qry CyberX.ipa Payload
+          ls -la CyberX.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cyberx-iphone
+          path: CyberX.ipa
+      - name: Publier
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=$(grep -m1 'MARKETING_VERSION' ios/project.yml | sed 's/[^0-9.]//g')
+          TAG="ios-v$V"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" CyberX.ipa --clobber
+          else
+            gh release create "$TAG" CyberX.ipa --prerelease --title "CyberX iPhone $V" \
+              --notes "À installer avec Sideloadly (voir ios/README.md). Pré-version : n'affecte pas les mises à jour automatiques de CyberX sur PC."
+          fi
