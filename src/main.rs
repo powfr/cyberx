@@ -48,6 +48,8 @@ const NEWTAB_HTML: &str = include_str!("newtab.html");
 const SUGGEST_HTML: &str = include_str!("suggest.html");
 const PALETTE_HTML: &str = include_str!("palette.html");
 const LOGO_SVG: &str = include_str!("../assets/logo.svg");
+/// Scène 3D (rue en ruines et zombies) de la page d'accueil « Ruines ».
+const SCENE3D_JS: &str = include_str!("scene3d.js");
 
 /// Script injecté dans les pages web : raccourcis clavier quand une page a le focus.
 const SHORTCUTS_JS: &str = r#"
@@ -260,6 +262,7 @@ impl Browser {
             .collect();
         let html = NEWTAB_HTML
             .replace("{{LOGO}}", LOGO_SVG)
+            .replace("{{SCENE3D}}", SCENE3D_JS)
             .replace("{{THEME_CSS}}", &themes::css(&self.store.settings.theme))
             .replace("{{THEME_ID}}", themes::get(&self.store.settings.theme).id)
             .replace("{{SEARCH_PREFIX}}", &js_json(&json!(engine.prefix)))

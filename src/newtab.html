@@ -66,7 +66,22 @@
   .sky { background:
       radial-gradient(120% 60% at 30% 108%, rgba(64,78,70,.55) 0%, transparent 60%),
       linear-gradient(180deg, #06080b 0%, #0e1418 45%, #1b2321 78%, #232a24 100%); }
-  #city, #particles { width:100%; height:100%; }
+  #city, #particles, #gl { width:100%; height:100%; }
+  #gl { display:none; }
+  body.three #gl { display:block; }
+  body.three #city, body.three .lamp, body.three .sky { display:none; }
+  body.three .fog { opacity:.25; }
+  body.three .vignette { background: radial-gradient(ellipse at 50% 42%, transparent 35%, rgba(0,0,0,.8) 100%); }
+  /* Lisibilité du texte devant la scène 3D. */
+  body.three .ui { text-shadow: 0 2px 14px rgba(0,0,0,.85); }
+  /* En 3D : horloge et recherche en haut, raccourcis en bas, la rue (et ses zombies) au milieu. */
+  body.three { justify-content:flex-start; gap:16px; padding:5vh 40px 3.5vh; }
+  body.three form { margin-bottom:auto; }
+  body.three .clock { font-size:80px; }
+  body.three .tiles { grid-template-columns:repeat(auto-fill, 84px); gap:10px; }
+  body.three .tile { padding:10px 4px 8px; }
+  body.three .hint { display:none; }
+  body.three .brand { margin-top:-4px; }
   .fog { inset:auto 0 0 0; height:55%; opacity:.55; background-repeat:repeat-x; background-size: 1600px 100%; }
   .fog.f1 { background-image: radial-gradient(40% 60% at 25% 70%, rgba(150,160,150,.22), transparent 70%),
                               radial-gradient(35% 50% at 75% 80%, rgba(150,160,150,.18), transparent 70%);
@@ -135,6 +150,7 @@
   <div class="scene" aria-hidden="true">
     <div class="sky"></div>
     <canvas id="city"></canvas>
+    <canvas id="gl"></canvas>
     <div class="fog f1"></div>
     <div class="fog f2"></div>
     <canvas id="particles"></canvas>
@@ -159,6 +175,7 @@
   <div class="tiles ui" id="tiles"></div>
   <div class="brand ui"><div class="mark">{{LOGO}}</div><span>CYBERX</span></div>
   <div class="hint"><kbd>Ctrl</kbd> + <kbd>K</kbd> pour tout rechercher : onglets, favoris, historique, actions</div>
+<script>{{SCENE3D}}</script>
 <script>
   const PREFIX = {{SEARCH_PREFIX}};
   const ENGINE = {{ENGINE_NAME}};
@@ -236,6 +253,14 @@
       setTimeout(flickerLoop, 50);
     }
     flickerLoop();
+
+    // ---------- Rue en 3D (WebGL), sinon décor 2D ----------
+    let threeOk = false;
+    document.body.classList.add('three'); // le canevas doit être visible pour prendre sa taille
+    try {
+      threeOk = !!(window.startScene3D && window.startScene3D(document.getElementById('gl'), { calm, lit: () => lit }));
+    } catch (e) { console.error(e); threeOk = false; }
+    if (!threeOk) document.body.classList.remove('three');
     function burst() {
       if (calm) return;
       const pattern = [
@@ -322,8 +347,8 @@
         g.beginPath(); g.moveTo(gx, H); g.quadraticCurveTo(gx + (r() - .5) * 20, H - gh * .6, gx + (r() - .5) * 26, H - gh); g.stroke();
       }
     }
-    drawCity();
-    let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { drawCity(); sizeParticles(); }, 150); });
+    if (!threeOk) drawCity();
+    let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (!threeOk) drawCity(); sizeParticles(); }, 150); });
 
     // ---------- Spores lumineuses qui montent, cendres qui tombent ----------
     const pc = document.getElementById('particles'), pg = pc.getContext('2d');
