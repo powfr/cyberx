@@ -6,9 +6,11 @@
   :root { --bg:#0a0e17; --surface:#111827; --surface2:#1a2234; --text:#e6f1ff; --muted:#7d8ba6; --accent:#00e5ff; --border:#22304a; }
   * { box-sizing: border-box; }
   html, body { margin:0; height:100%; overflow:hidden; }
-  body { background:var(--surface); color:var(--text); font:13px "Segoe UI", system-ui, sans-serif; user-select:none;
+  body { background:var(--surface); color:var(--text); font:13px var(--font, "Segoe UI"), system-ui, sans-serif; user-select:none;
          border:1px solid var(--border); border-radius:0 0 12px 12px; padding:4px 0; }
-  .item { height:36px; display:flex; align-items:center; gap:12px; padding:0 16px; cursor:pointer; }
+  body { animation: drop .22s cubic-bezier(.2,.8,.2,1) both; }
+  @keyframes drop { from { opacity:0; transform: translateY(-4px); } }
+  .item { transition: background .12s; height:36px; display:flex; align-items:center; gap:12px; padding:0 16px; cursor:pointer; }
   .item.sel, .item:hover { background:var(--surface2); }
   .ic { width:18px; text-align:center; flex:none; color:var(--muted); }
   .t { flex:0 1 auto; min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }

@@ -5,105 +5,197 @@
 <title>Nouvel onglet</title>
 <style>
   {{THEME_CSS}}
+  :root { --ease: cubic-bezier(.2,.8,.2,1); --lit: 1; }
   * { box-sizing: border-box; }
   html, body { margin:0; height:100%; overflow:hidden; }
   body {
-    background: var(--bg); color: var(--text); font: 15px "Segoe UI", system-ui, sans-serif;
+    background: var(--bg); color: var(--text); font: 15px var(--font);
     display:flex; flex-direction:column; align-items:center; justify-content:center; gap:28px; padding:40px;
     position:relative;
   }
-  /* Fond animé : deux halos de couleur qui dérivent lentement. */
+  body > .ui { position:relative; z-index:5; }
+  .ui { animation: rise .9s var(--ease) both; }
+  .ui:nth-of-type(2) { animation-delay: .06s; } .ui:nth-of-type(3) { animation-delay: .12s; }
+  .ui:nth-of-type(4) { animation-delay: .18s; } .ui:nth-of-type(5) { animation-delay: .24s; }
+  @keyframes rise { from { opacity:0; transform: translateY(14px); filter: blur(4px); } }
+
+  /* ================= Thèmes classiques : halos de couleur ================= */
   .aurora { position:absolute; inset:-20%; pointer-events:none; z-index:0; filter: blur(80px); opacity:.55; }
-  .aurora::before, .aurora::after {
-    content:''; position:absolute; width:55vmax; height:55vmax; border-radius:50%;
-  }
-  .aurora::before { background: radial-gradient(circle, var(--accent) 0%, transparent 65%); left:5%; top:0%;
-                    animation: drift1 26s ease-in-out infinite alternate; }
-  .aurora::after  { background: radial-gradient(circle, var(--accent2) 0%, transparent 65%); right:0%; bottom:0%;
-                    animation: drift2 32s ease-in-out infinite alternate; }
+  .aurora::before, .aurora::after { content:''; position:absolute; width:55vmax; height:55vmax; border-radius:50%; }
+  .aurora::before { background: radial-gradient(circle, var(--accent) 0%, transparent 65%); left:5%; top:0%; animation: drift1 26s ease-in-out infinite alternate; }
+  .aurora::after  { background: radial-gradient(circle, var(--accent2) 0%, transparent 65%); right:0%; bottom:0%; animation: drift2 32s ease-in-out infinite alternate; }
   body.private .aurora::before { background: radial-gradient(circle, #a855f7 0%, transparent 65%); }
   body.private .aurora::after  { background: radial-gradient(circle, #ec4899 0%, transparent 65%); }
   @keyframes drift1 { to { transform: translate(25vw, 18vh) scale(1.15); } }
   @keyframes drift2 { to { transform: translate(-22vw, -15vh) scale(.9); } }
-  @media (prefers-reduced-motion: reduce) { .aurora::before, .aurora::after { animation:none; } }
-  body > *:not(.aurora) { position:relative; z-index:1; }
+  .scene { display:none; }
 
-  .clock { font-size:76px; font-weight:200; letter-spacing:2px; line-height:1; font-variant-numeric: tabular-nums; }
-  .greet { margin-top:6px; color:var(--muted); font-size:16px; text-align:center; }
+  .clock { font-size:76px; font-weight:200; letter-spacing:2px; line-height:1; font-variant-numeric: tabular-nums; text-align:center; }
+  .greet { margin-top:8px; color:var(--muted); font-size:15px; text-align:center; }
   .greet b { color:var(--text); font-weight:600; }
+  .day { display:none; }
   .brand { display:flex; align-items:center; gap:12px; opacity:.9; }
   .mark svg { width:34px; height:34px; display:block; }
-  .brand span { font-weight:800; letter-spacing:4px; font-size:15px;
-                background: linear-gradient(90deg, #46f4ff, #ff52dc); -webkit-background-clip:text; color:transparent; }
-
+  .brand span { font-weight:800; letter-spacing:4px; font-size:15px; background: linear-gradient(90deg, #46f4ff, #ff52dc); -webkit-background-clip:text; color:transparent; }
   form { width:min(660px, 100%); }
   .search { display:flex; align-items:center; gap:12px; height:56px; padding:0 22px; border-radius:28px;
-            background: color-mix(in srgb, var(--surface) 82%, transparent);
-            border:1px solid color-mix(in srgb, var(--text) 10%, transparent);
-            box-shadow: 0 10px 40px rgba(0,0,0,.25); backdrop-filter: blur(20px); }
+            background: color-mix(in srgb, var(--surface) 82%, transparent); border:1px solid color-mix(in srgb, var(--text) 10%, transparent);
+            box-shadow: 0 10px 40px rgba(0,0,0,.25); backdrop-filter: blur(20px); transition: border-color .25s, box-shadow .25s; }
   .search:focus-within { border-color:var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent), 0 10px 40px rgba(0,0,0,.25); }
   .search input { flex:1; height:100%; background:none; border:0; outline:none; color:var(--text); font:inherit; font-size:17px; }
   .search input::placeholder { color:var(--muted); }
   .search .ic { font-size:18px; opacity:.7; }
-
   .tiles { display:grid; grid-template-columns:repeat(auto-fill, 96px); justify-content:center; gap:14px; width:min(720px,100%); }
-  .tile { display:flex; flex-direction:column; align-items:center; gap:9px; padding:14px 6px 12px; border-radius:18px;
-          text-decoration:none; color:var(--text); transition: background .15s, transform .15s; }
-  .tile:hover { background: color-mix(in srgb, var(--surface) 75%, transparent); transform: translateY(-2px); }
-  .tile .ic { width:50px; height:50px; border-radius:16px; display:grid; place-items:center; font-weight:800; font-size:20px;
-              color:#fff; box-shadow: 0 6px 18px rgba(0,0,0,.25); }
+  .tile { display:flex; flex-direction:column; align-items:center; gap:9px; padding:14px 6px 12px; border-radius:18px; text-decoration:none; color:var(--text);
+          transition: background .2s var(--ease), transform .2s var(--ease); }
+  .tile:hover { background: color-mix(in srgb, var(--surface) 75%, transparent); transform: translateY(-3px); }
+  .tile .ic { width:50px; height:50px; border-radius:16px; display:grid; place-items:center; font-weight:800; font-size:20px; color:#fff; box-shadow: 0 6px 18px rgba(0,0,0,.25); position:relative; }
   .tile span { font-size:12px; max-width:100%; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; color:var(--muted); }
-  .hint { position:absolute; bottom:22px; color:var(--muted); font-size:12px; opacity:.8; }
-  .hint kbd { font: 11px monospace; padding:2px 6px; border-radius:5px; border:1px solid color-mix(in srgb, var(--text) 18%, transparent); }
-  .priv { display:none; max-width:560px; text-align:center; color:var(--muted); line-height:1.6; font-size:13px;
-          padding:14px 22px; border-radius:16px; background: color-mix(in srgb, var(--surface) 80%, transparent);
-          border:1px solid rgba(168,85,247,.4); }
+  .hint { position:absolute; bottom:22px; color:var(--muted); font-size:12px; opacity:.8; z-index:5; }
+  .hint kbd { font: 11px Consolas, monospace; padding:2px 6px; border-radius:5px; border:1px solid color-mix(in srgb, var(--text) 18%, transparent); }
+  .priv { display:none; max-width:560px; text-align:center; color:var(--muted); line-height:1.6; font-size:13px; padding:14px 22px; border-radius:16px;
+          background: color-mix(in srgb, var(--surface) 80%, transparent); border:1px solid rgba(168,85,247,.4); }
   .priv b { color:#c084fc; }
   body.private .priv { display:block; }
+
+  /* ================= Ruines : le monde d'après ================= */
+  body.t-ruines { background:#07080a; }
+  body.t-ruines .aurora { display:none; }
+  body.t-ruines .scene { display:block; position:fixed; inset:0; z-index:0; pointer-events:none; }
+  .scene > * { position:absolute; inset:0; }
+  .sky { background:
+      radial-gradient(120% 60% at 30% 108%, rgba(64,78,70,.55) 0%, transparent 60%),
+      linear-gradient(180deg, #06080b 0%, #0e1418 45%, #1b2321 78%, #232a24 100%); }
+  #city, #particles { width:100%; height:100%; }
+  .fog { inset:auto 0 0 0; height:55%; opacity:.55; background-repeat:repeat-x; background-size: 1600px 100%; }
+  .fog.f1 { background-image: radial-gradient(40% 60% at 25% 70%, rgba(150,160,150,.22), transparent 70%),
+                              radial-gradient(35% 50% at 75% 80%, rgba(150,160,150,.18), transparent 70%);
+            animation: fog 70s linear infinite; }
+  .fog.f2 { background-image: radial-gradient(45% 55% at 60% 85%, rgba(120,132,124,.2), transparent 70%),
+                              radial-gradient(30% 45% at 10% 90%, rgba(120,132,124,.16), transparent 70%);
+            animation: fog 110s linear infinite reverse; opacity:.45; }
+  @keyframes fog { from { background-position-x: 0; } to { background-position-x: 1600px; } }
+
+  /* L'ampoule : suspendue à son fil, elle oscille et grésille. */
+  .lamp { inset:auto; left:68%; top:0; width:0; height:0; transform-origin: 0 0; animation: swing 7s ease-in-out infinite alternate; }
+  @keyframes swing { from { transform: rotate(2.6deg); } to { transform: rotate(-2.6deg); } }
+  .cord { position:absolute; left:-1px; top:0; width:2px; height:170px; background: linear-gradient(#111, #2a2620); }
+  .socket { position:absolute; left:-9px; top:166px; width:18px; height:22px; border-radius:3px 3px 5px 5px;
+            background: linear-gradient(90deg, #2b2722, #4a4237 45%, #1f1c18); }
+  .bulb { position:absolute; left:-15px; top:184px; width:30px; height:38px; border-radius: 50% 50% 46% 46% / 42% 42% 58% 58%;
+          background: radial-gradient(circle at 50% 42%, #fffbe6 0%, #ffd98a 32%, #e6a447 64%, #7a5426 100%);
+          opacity: calc(.25 + .75 * var(--lit));
+          box-shadow: 0 0 calc(30px * var(--lit)) calc(8px * var(--lit)) rgba(255,190,90,.65),
+                      0 0 calc(90px * var(--lit)) calc(30px * var(--lit)) rgba(255,170,70,.28); }
+  .glow { position:absolute; left:-900px; top:-200px; width:1800px; height:1500px; pointer-events:none;
+          background: radial-gradient(closest-side at 50% 28%, rgba(255,196,110,.34), rgba(255,170,80,.12) 45%, transparent 80%);
+          mix-blend-mode: screen; opacity: var(--lit); }
+  /* La pièce s'assombrit quand la lumière vacille. */
+  .dim { background:#000; opacity: calc((1 - var(--lit)) * .55); transition: opacity 40ms linear; }
+  .grain { inset:-50%; opacity:.09; mix-blend-mode: overlay; animation: grain 1s steps(6) infinite;
+           background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
+  @keyframes grain { 0%{transform:translate(0,0)} 20%{transform:translate(-3%,2%)} 40%{transform:translate(2%,-3%)} 60%{transform:translate(-2%,-1%)} 80%{transform:translate(3%,3%)} 100%{transform:translate(0,0)} }
+  .vignette { background: radial-gradient(ellipse at 50% 45%, transparent 45%, rgba(0,0,0,.75) 100%); }
+
+  body.t-ruines .clock { font-family: var(--font); font-stretch: 75%; font-weight: 300; font-size: 104px; letter-spacing: 6px;
+                         color:#efe3c8; text-shadow: 0 0 calc(24px * var(--lit)) rgba(255,180,80,.35), 0 2px 0 rgba(0,0,0,.6); }
+  body.t-ruines .greet { font-stretch: 85%; text-transform: uppercase; letter-spacing: 3px; font-size:13px; color:#a89a7c; }
+  body.t-ruines .greet b { color:#e8dcc4; font-weight:600; }
+  body.t-ruines .day { display:block; margin:12px auto 0; width:max-content; padding:3px 10px; font-size:11px; letter-spacing:3px; font-weight:600;
+                       color:#ffb347; border:1px solid rgba(255,179,71,.35); background: rgba(255,179,71,.06); }
+  body.t-ruines .search { border-radius:4px; height:58px; background: rgba(14,13,11,.72); border:1px solid rgba(232,220,196,.14);
+                          box-shadow: inset 0 1px 0 rgba(255,255,255,.04), 0 18px 50px rgba(0,0,0,.55); backdrop-filter: blur(10px) saturate(.8);
+                          clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px); }
+  body.t-ruines .search:focus-within { border-color: rgba(255,179,71,.6); box-shadow: 0 0 0 1px rgba(255,179,71,.35), 0 18px 50px rgba(0,0,0,.55), 0 0 40px rgba(255,170,70,.12); }
+  body.t-ruines .search .ic { color:#ffb347; opacity:1; font-size:14px; letter-spacing:2px; font-weight:700; }
+  body.t-ruines .search input { font-size:16px; letter-spacing:.4px; caret-color:#ffb347; }
+  body.t-ruines .search input::placeholder { color:#7d735f; }
+  body.t-ruines .tiles { grid-template-columns:repeat(auto-fill, 92px); }
+  body.t-ruines .tile { border-radius:4px; }
+  body.t-ruines .tile:hover { background: rgba(255,179,71,.06); }
+  body.t-ruines .tile .ic { border-radius:3px; color:#e8dcc4 !important; font-size:22px; font-weight:700; font-stretch:75%;
+                            background: linear-gradient(160deg, #2c2a24, #16150f) !important; border:1px solid rgba(232,220,196,.12);
+                            box-shadow: inset 0 0 0 3px rgba(0,0,0,.25), 0 8px 18px rgba(0,0,0,.5); }
+  /* Un bout de ruban adhésif sur chaque caisse. */
+  body.t-ruines .tile .ic::after { content:''; position:absolute; top:-6px; left:50%; width:30px; height:11px; transform: translateX(-50%) rotate(-4deg);
+                                   background: rgba(214,196,150,.55); box-shadow: 0 1px 2px rgba(0,0,0,.3); }
+  body.t-ruines .tile .ic b { position:absolute; bottom:-1px; left:0; right:0; height:3px; }
+  body.t-ruines .tile span { text-transform: uppercase; letter-spacing:1.5px; font-size:10.5px; color:#a89a7c; }
+  body.t-ruines .brand .mark svg { filter: sepia(1) saturate(1.6) hue-rotate(-12deg) brightness(.95); }
+  body.t-ruines .brand span { background: linear-gradient(90deg, #ffb347, #c4572e); -webkit-background-clip:text; letter-spacing:6px; }
+  body.t-ruines .hint { color:#7d735f; letter-spacing:1px; }
+  body.t-ruines .priv { border-radius:4px; background: rgba(14,13,11,.7); }
+  @media (prefers-reduced-motion: reduce) {
+    .lamp, .fog, .grain, .aurora::before, .aurora::after, .ui { animation:none !important; }
+  }
 </style>
 </head>
-<body>
+<body class="t-{{THEME_ID}}">
   <div class="aurora"></div>
-  <div>
+  <div class="scene" aria-hidden="true">
+    <div class="sky"></div>
+    <canvas id="city"></canvas>
+    <div class="fog f1"></div>
+    <div class="fog f2"></div>
+    <canvas id="particles"></canvas>
+    <div class="lamp"><div class="glow"></div><div class="cord"></div><div class="socket"></div><div class="bulb"></div></div>
+    <div class="dim"></div>
+    <div class="vignette"></div>
+    <div class="grain"></div>
+  </div>
+
+  <div class="ui">
     <div class="clock" id="clock">--:--</div>
     <div class="greet" id="greet"></div>
+    <div class="day" id="day"></div>
   </div>
-  <form id="f" autocomplete="off">
-    <div class="search"><span class="ic">🔍</span><input id="q" autofocus spellcheck="false"></div>
+  <form id="f" autocomplete="off" class="ui">
+    <div class="search"><span class="ic" id="sic">🔍</span><input id="q" autofocus spellcheck="false"></div>
   </form>
-  <div class="priv">
+  <div class="priv ui">
     <b>🕶 Navigation privée</b><br>
     CyberX n'enregistre pas l'historique de cet onglet, et ses cookies et données de site sont effacés quand vous fermez vos onglets privés.
   </div>
-  <div class="tiles" id="tiles"></div>
-  <div class="brand"><div class="mark">{{LOGO}}</div><span>CYBERX</span></div>
+  <div class="tiles ui" id="tiles"></div>
+  <div class="brand ui"><div class="mark">{{LOGO}}</div><span>CYBERX</span></div>
   <div class="hint"><kbd>Ctrl</kbd> + <kbd>K</kbd> pour tout rechercher : onglets, favoris, historique, actions</div>
 <script>
   const PREFIX = {{SEARCH_PREFIX}};
   const ENGINE = {{ENGINE_NAME}};
   const TILES = {{TILES}};
   const PRIVATE = {{PRIVATE}};
+  const RUINES = document.body.classList.contains('t-ruines');
   if (PRIVATE) document.body.classList.add('private');
+  const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  // Horloge et message selon l'heure.
+  // ---------- Horloge, salutation ----------
   function tick() {
     const d = new Date(), h = d.getHours();
     document.getElementById('clock').textContent = d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
     const msg = h < 5 ? 'Bonne nuit' : h < 12 ? 'Bonjour' : h < 18 ? 'Bon après-midi' : 'Bonsoir';
     const date = d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
-    document.getElementById('greet').innerHTML = '<b>' + msg + '</b> · ' + date;
+    document.getElementById('greet').innerHTML = '<b>' + msg + (RUINES ? ', survivant' : '') + '</b> · ' + date;
   }
   tick(); setInterval(tick, 1000);
 
-  const q = document.getElementById('q');
-  q.placeholder = 'Rechercher avec ' + ENGINE + ' ou saisir une adresse';
-  q.focus();
+  // Compteur de jours depuis la première ouverture (« le jour d'après »).
+  if (RUINES) {
+    let day0 = null;
+    try { day0 = +localStorage.getItem('cyberx-day0') || null; if (!day0) { day0 = Date.now(); localStorage.setItem('cyberx-day0', day0); } } catch (e) {}
+    const n = day0 ? Math.floor((Date.now() - day0) / 86400000) + 1 : 1;
+    document.getElementById('day').textContent = 'JOUR ' + String(n).padStart(3, '0') + ' · ZONE SÛRE';
+  }
 
+  // ---------- Recherche ----------
+  const q = document.getElementById('q');
+  q.placeholder = RUINES ? 'Chercher des ressources avec ' + ENGINE + '… ou saisir une adresse'
+                         : 'Rechercher avec ' + ENGINE + ' ou saisir une adresse';
+  if (RUINES) document.getElementById('sic').textContent = '▸▸';
+  q.focus();
   document.getElementById('f').onsubmit = (e) => {
     e.preventDefault();
     const v = q.value.trim();
     if (!v) return;
-    // Passe par CyberX (code secret, moteur de recherche…). Repli : navigation directe.
     try { if (window.ipc) { window.ipc.postMessage('nav:' + v); return; } } catch (err) {}
     let url;
     if (/^https?:\/\//i.test(v)) url = v;
@@ -112,7 +204,7 @@
     location.href = url;
   };
 
-  // Raccourcis : une couleur stable par site.
+  // ---------- Raccourcis ----------
   const box = document.getElementById('tiles');
   const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return u; } };
   TILES.forEach((t) => {
@@ -123,9 +215,158 @@
     const ic = document.createElement('div'); ic.className = 'ic';
     ic.style.background = `linear-gradient(135deg, hsl(${hash} 85% 58%), hsl(${(hash + 50) % 360} 80% 45%))`;
     ic.textContent = (h.charAt(0) || '?').toUpperCase();
+    if (RUINES) { const stripe = document.createElement('b'); stripe.style.background = `hsl(${hash} 45% 45%)`; ic.append(stripe); }
     const s = document.createElement('span'); s.textContent = t.title || h;
     a.append(ic, s); box.append(a);
   });
+
+  if (RUINES) startRuins();
+
+  function startRuins() {
+    const root = document.documentElement.style;
+
+    // ---------- L'ampoule qui grésille ----------
+    // Petites variations permanentes + coupures aléatoires (double clignement, panne d'une seconde…).
+    let lit = 1, target = 1;
+    function flickerLoop() {
+      if (!calm && Math.random() < 0.06) target = 0.82 + Math.random() * 0.18;
+      lit += (target - lit) * 0.5;
+      root.setProperty('--lit', lit.toFixed(3));
+      if (Math.abs(target - lit) < 0.01) target = 1;
+      setTimeout(flickerLoop, 50);
+    }
+    flickerLoop();
+    function burst() {
+      if (calm) return;
+      const pattern = [
+        [[0.15, 60], [1, 80], [0.2, 50], [1, 0]],
+        [[0.05, 140], [0.6, 60], [0.1, 220], [1, 0]],
+        [[0.4, 40], [1, 120], [0.3, 40], [0.9, 90], [0.1, 900], [1, 0]],
+      ][Math.floor(Math.random() * 3)];
+      let t = 0;
+      for (const [v, dur] of pattern) { setTimeout(() => { target = v; lit = v; root.setProperty('--lit', v); }, t); t += dur; }
+      setTimeout(burst, 5000 + Math.random() * 11000);
+    }
+    setTimeout(burst, 2500 + Math.random() * 3000);
+
+    // ---------- La ville en ruines (dessinée une fois, redessinée si la fenêtre change) ----------
+    const city = document.getElementById('city');
+    function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+    function drawCity() {
+      const dpr = window.devicePixelRatio || 1, W = innerWidth, H = innerHeight;
+      city.width = W * dpr; city.height = H * dpr;
+      const g = city.getContext('2d'); g.scale(dpr, dpr); g.clearRect(0, 0, W, H);
+      const layers = [
+        { seed: 7, base: H * 0.80, hMin: .16, hMax: .48, wMin: 50, wMax: 130, color: '#1a2124', haze: .55, win: .015, vines: 0 },
+        { seed: 19, base: H * 0.88, hMin: .12, hMax: .40, wMin: 60, wMax: 160, color: '#12171a', haze: .25, win: .03, vines: .5 },
+        { seed: 41, base: H * 0.97, hMin: .08, hMax: .30, wMin: 80, wMax: 210, color: '#0a0d0e', haze: 0, win: .02, vines: 1 },
+      ];
+      for (const L of layers) {
+        const r = rng(L.seed);
+        let x = -30;
+        while (x < W + 30) {
+          const w = L.wMin + r() * (L.wMax - L.wMin);
+          const h = H * (L.hMin + r() * (L.hMax - L.hMin));
+          const top = L.base - h;
+          // Silhouette avec un toit effondré en dents de scie.
+          g.fillStyle = L.color;
+          g.beginPath(); g.moveTo(x, L.base); g.lineTo(x, top);
+          const broken = r() < 0.65;
+          if (broken) {
+            const steps = 3 + Math.floor(r() * 4);
+            for (let i = 1; i <= steps; i++) g.lineTo(x + (w * i) / steps, top + (r() * 0.22 + (i % 2 ? 0.02 : 0.1)) * h * (r() < .3 ? 1.6 : 1));
+          } else {
+            g.lineTo(x + w, top);
+          }
+          g.lineTo(x + w, L.base); g.closePath(); g.fill();
+          // Antennes / fers à béton tordus.
+          if (r() < 0.35) {
+            g.strokeStyle = L.color; g.lineWidth = 2; g.beginPath();
+            const ax = x + w * (0.2 + r() * 0.6); g.moveTo(ax, top + 4); g.lineTo(ax + (r() - .5) * 18, top - 18 - r() * 40); g.stroke();
+          }
+          // Fenêtres : presque toutes mortes, quelques lueurs.
+          const cols = Math.floor(w / 14), rows = Math.floor(h / 18);
+          for (let cx = 0; cx < cols; cx++) for (let cy = 1; cy < rows; cy++) {
+            const v = r();
+            if (v < L.win) { g.fillStyle = `rgba(255,${170 + Math.floor(r() * 40)},90,${.35 + r() * .4})`; g.fillRect(x + 5 + cx * 14, top + cy * 18 + 6, 5, 7); }
+            else if (v < 0.18) { g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(x + 5 + cx * 14, top + cy * 18 + 6, 5, 7); }
+          }
+          // Végétation : lianes qui tombent des toits, mousse sur les arêtes.
+          if (L.vines && r() < 0.8 * L.vines) {
+            const n = 2 + Math.floor(r() * 6);
+            for (let i = 0; i < n; i++) {
+              const vx = x + r() * w, len = h * (0.15 + r() * 0.55);
+              g.strokeStyle = `rgba(${48 + r() * 20},${74 + r() * 30},${44 + r() * 14},${.75 * L.vines + .2})`;
+              g.lineWidth = 1 + r() * 2.2;
+              g.beginPath(); g.moveTo(vx, top + 2);
+              g.bezierCurveTo(vx + (r() - .5) * 26, top + len * .3, vx + (r() - .5) * 30, top + len * .7, vx + (r() - .5) * 12, top + len);
+              g.stroke();
+              for (let k = 0; k < len / 14; k++) {
+                g.fillStyle = `rgba(${55 + r() * 30},${90 + r() * 40},${50 + r() * 20},${.6 * L.vines + .2})`;
+                g.beginPath(); g.ellipse(vx + (r() - .5) * 14, top + k * 14 + r() * 8, 2 + r() * 3, 1.5 + r() * 2, r() * 3, 0, 7); g.fill();
+              }
+            }
+            g.fillStyle = `rgba(52,82,46,${.55 * L.vines + .2})`;
+            for (let k = 0; k < w / 6; k++) { g.beginPath(); g.ellipse(x + k * 6 + r() * 4, top + 2 + r() * 3, 3 + r() * 4, 2 + r() * 2, 0, 0, 7); g.fill(); }
+          }
+          x += w + (r() < 0.25 ? r() * 40 : -2);
+        }
+        g.fillStyle = L.color; g.fillRect(0, L.base - 1, W, H - L.base + 1);
+        if (L.haze) { const grad = g.createLinearGradient(0, L.base - H * .5, 0, L.base); grad.addColorStop(0, 'rgba(40,52,50,0)'); grad.addColorStop(1, `rgba(40,52,50,${L.haze * .5})`); g.fillStyle = grad; g.fillRect(0, 0, W, L.base); }
+      }
+      // Herbes hautes au premier plan.
+      const r = rng(99);
+      for (let i = 0; i < W / 3; i++) {
+        const gx = r() * W, gh = 10 + r() * 46;
+        g.strokeStyle = `rgba(${40 + r() * 30},${66 + r() * 40},${38 + r() * 18},.9)`; g.lineWidth = 1 + r() * 1.5;
+        g.beginPath(); g.moveTo(gx, H); g.quadraticCurveTo(gx + (r() - .5) * 20, H - gh * .6, gx + (r() - .5) * 26, H - gh); g.stroke();
+      }
+    }
+    drawCity();
+    let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { drawCity(); sizeParticles(); }, 150); });
+
+    // ---------- Spores lumineuses qui montent, cendres qui tombent ----------
+    const pc = document.getElementById('particles'), pg = pc.getContext('2d');
+    let W = 0, H = 0, parts = [];
+    function sizeParticles() {
+      const dpr = window.devicePixelRatio || 1; W = innerWidth; H = innerHeight;
+      pc.width = W * dpr; pc.height = H * dpr; pg.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    sizeParticles();
+    function spawn(kind, anywhere) {
+      return kind === 'spore'
+        ? { kind, x: Math.random() * W, y: anywhere ? Math.random() * H : H + 10, r: .8 + Math.random() * 2.2, vy: -(.08 + Math.random() * .25),
+            ph: Math.random() * 6.3, sw: .2 + Math.random() * .5, a: .25 + Math.random() * .55 }
+        : { kind, x: Math.random() * W, y: anywhere ? Math.random() * H : -10, r: .6 + Math.random() * 1.4, vy: .25 + Math.random() * .55,
+            vx: .15 + Math.random() * .35, ph: Math.random() * 6.3, a: .15 + Math.random() * .35 };
+    }
+    for (let i = 0; i < 70; i++) parts.push(spawn('spore', true));
+    for (let i = 0; i < 55; i++) parts.push(spawn('ash', true));
+    let last = performance.now();
+    function frame(now) {
+      const dt = Math.min(3, (now - last) / 16.7); last = now;
+      pg.clearRect(0, 0, W, H);
+      const litNow = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--lit')) || 1;
+      for (let i = 0; i < parts.length; i++) {
+        const p = parts[i];
+        p.ph += 0.01 * dt;
+        if (p.kind === 'spore') {
+          p.y += p.vy * dt; p.x += Math.sin(p.ph) * p.sw * dt;
+          if (p.y < -10) parts[i] = spawn('spore', false);
+          const a = p.a * (0.55 + 0.45 * Math.sin(p.ph * 3)) * (0.6 + 0.4 * litNow);
+          const grd = pg.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 5);
+          grd.addColorStop(0, `rgba(226,240,170,${a})`); grd.addColorStop(1, 'rgba(226,240,170,0)');
+          pg.fillStyle = grd; pg.beginPath(); pg.arc(p.x, p.y, p.r * 5, 0, 6.3); pg.fill();
+        } else {
+          p.y += p.vy * dt; p.x += (p.vx + Math.sin(p.ph) * .2) * dt;
+          if (p.y > H + 10 || p.x > W + 10) parts[i] = spawn('ash', false);
+          pg.fillStyle = `rgba(190,182,166,${p.a})`; pg.beginPath(); pg.arc(p.x, p.y, p.r, 0, 6.3); pg.fill();
+        }
+      }
+      if (!calm) requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }
 </script>
 </body>
 </html>

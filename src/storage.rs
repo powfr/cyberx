@@ -40,11 +40,15 @@ pub struct Settings {
     /// (Nouveau nom : l'ancien réglage « video_compat », activé par défaut en 0.7.0, est ignoré.)
     #[serde(rename = "video_compat_v2")]
     pub video_compat: bool,
+    /// Passage unique au thème « Ruines » (ancien thème par défaut remplacé une fois).
+    /// Absent d'un ancien fichier de réglages = pas encore fait.
+    #[serde(default)]
+    pub da_ruines: bool,
 }
 
 impl Default for Settings {
     fn default() -> Self {
-        Self { theme: "cyber".into(), search: "duckduckgo".into(), adblock: true, allowlist: Vec::new(), layout: "classic".into(), video_compat: false }
+        Self { theme: "ruines".into(), search: "duckduckgo".into(), adblock: true, allowlist: Vec::new(), layout: "classic".into(), video_compat: false, da_ruines: true }
     }
 }
 
@@ -93,7 +97,17 @@ impl Store {
         Self {
             history: read_json(&dir, k, "history.json"),
             bookmarks: read_json(&dir, k, "bookmarks.json"),
-            settings: read_json(&dir, k, "settings.json"),
+            settings: {
+                let mut s: Settings = read_json(&dir, k, "settings.json");
+                // Nouvelle direction artistique : l'ancien thème par défaut passe une fois à « Ruines ».
+                if !s.da_ruines {
+                    if s.theme == "cyber" {
+                        s.theme = "ruines".into();
+                    }
+                    s.da_ruines = true;
+                }
+                s
+            },
             key,
             history_dirty: false,
             dir,

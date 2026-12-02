@@ -6,8 +6,17 @@
   :root { --bg:#0a0e17; --surface:#111827; --surface2:#1a2234; --text:#e6f1ff; --muted:#7d8ba6; --accent:#00e5ff; --accent2:#ff2bd6; --border:#22304a; }
   * { box-sizing: border-box; }
   html, body { margin:0; height:100%; overflow:hidden; }
-  body { background:var(--surface); color:var(--text); font:14px "Segoe UI", system-ui, sans-serif; user-select:none;
+  body { background:var(--surface); color:var(--text); font:14px var(--font, "Segoe UI"), system-ui, sans-serif; user-select:none;
          border:1px solid var(--border); border-radius:16px; display:flex; flex-direction:column; }
+  body.anim { animation: popIn .28s cubic-bezier(.34,1.3,.5,1) both; }
+  @keyframes popIn { from { opacity:0; transform: scale(.96) translateY(-6px); } }
+  body.anim .item { animation: rowIn .3s cubic-bezier(.2,.8,.2,1) both; }
+  @keyframes rowIn { from { opacity:0; transform: translateX(-6px); } }
+  .item { transition: background .15s, box-shadow .15s; }
+  body.t-ruines { border-radius:4px; background: #14120e; box-shadow: inset 0 0 0 1px rgba(255,179,71,.06); }
+  body.t-ruines .item { border-radius:2px; }
+  body.t-ruines .group { letter-spacing:2.5px; color:#a89a7c; }
+  body.t-ruines .top .ic { color:#ffb347; }
   .top { display:flex; align-items:center; gap:12px; padding:0 18px; height:58px; border-bottom:1px solid var(--border); flex:none; }
   .top .ic { font-size:18px; opacity:.7; }
   #q { flex:1; background:none; border:0; outline:none; color:var(--text); font:inherit; font-size:17px; user-select:text; }
@@ -52,7 +61,10 @@
   window.open_palette = function (d) {
     data = d;
     for (const k in d.theme) document.documentElement.style.setProperty(k, d.theme[k]);
+    document.body.className = 't-' + (d.themeId || '');
     q.value = ''; sel = 0; render(); q.focus();
+    void document.body.offsetWidth; document.body.classList.add('anim');
+    setTimeout(() => document.body.classList.remove('anim'), 450);
   };
 
   function matches(text, words) { text = (text || '').toLowerCase(); return words.every((w) => text.includes(w)); }

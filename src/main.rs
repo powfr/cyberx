@@ -261,6 +261,7 @@ impl Browser {
         let html = NEWTAB_HTML
             .replace("{{LOGO}}", LOGO_SVG)
             .replace("{{THEME_CSS}}", &themes::css(&self.store.settings.theme))
+            .replace("{{THEME_ID}}", themes::get(&self.store.settings.theme).id)
             .replace("{{SEARCH_PREFIX}}", &js_json(&json!(engine.prefix)))
             .replace("{{ENGINE_NAME}}", &js_json(&json!(engine.name)))
             .replace("{{TILES}}", &js_json(&json!(tiles)))
@@ -717,6 +718,7 @@ impl Browser {
             "history": history,
             "themes": themes::list(),
             "theme": themes::vars(&self.store.settings.theme),
+            "themeId": themes::get(&self.store.settings.theme).id,
             "engine": themes::engine(&self.store.settings.search).name,
         });
         let _ = palette.evaluate_script(&format!("open_palette({})", js_json(&data)));
@@ -1182,6 +1184,7 @@ impl Browser {
             "history": history,
             "settings": self.store.settings,
             "theme": themes::vars(&self.store.settings.theme),
+            "themeId": themes::get(&self.store.settings.theme).id,
             "themes": themes::list(),
             "engines": themes::engines_list(),
             "panelOpen": self.panel_open,
