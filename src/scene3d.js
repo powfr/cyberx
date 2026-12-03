@@ -9,7 +9,8 @@ window.startScene3D = function (canvas, opts) {
   const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' });
   if (!gl) return false;
   const calm = !!opts.calm;
-  const PIXEL = 3; // taille d'un « pixel » à l'écran
+  // Taille d'un « pixel » à l'écran (un peu plus fins sur téléphone).
+  const PIXEL = Math.min(window.innerWidth, window.innerHeight) < 700 ? 2 : 3;
 
   // ======================= Shaders =======================
   const VS = `#version 300 es
@@ -461,7 +462,8 @@ window.startScene3D = function (canvas, opts) {
     const target = [tx, 0, tz];
     const yaw = 0.62 + Math.sin(t * 0.02) * 0.08, pitch = 0.98;
     const eye = [tx + Math.cos(pitch) * Math.sin(yaw) * 120, Math.sin(pitch) * 120, tz + Math.cos(pitch) * Math.cos(yaw) * 120];
-    const hh = 11, hw = hh * W / Math.max(H, 1);
+    // Cadrage : au moins ~19 m de large, même sur un écran en portrait.
+    const aspect = W / Math.max(H, 1), hh = Math.max(11, 9.5 / aspect), hw = hh * aspect;
     const viewProj = M.mul(M.ortho(-hw, hw, -hh, hh, 1, 320), M.look(eye, target, [0, 1, 0]));
     const lEye = [tx - moonDir[0] * 90, -moonDir[1] * 90, tz - moonDir[2] * 90];
     const lightVP = M.mul(M.ortho(-48, 48, -48, 48, 1, 220), M.look(lEye, target, [0, 0, 1]));

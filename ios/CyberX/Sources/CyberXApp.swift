@@ -34,9 +34,12 @@ struct ContentView: View {
         ZStack {
             b.theme.bg.ignoresSafeArea()
             if let tab = b.active {
-                TabPage(tab: tab).id(tab.id)
+                TabPage(tab: tab)
+                    .id(tab.id)
+                    .transition(.opacity.combined(with: .scale(scale: 0.985)))
             }
         }
+        .animation(.easeInOut(duration: 0.25), value: b.activeID)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if let tab = b.active { BottomBar(tab: tab).id(tab.id) }
         }
@@ -45,8 +48,9 @@ struct ContentView: View {
                 Text(t)
                     .font(.subheadline.weight(.semibold))
                     .padding(.horizontal, 16).padding(.vertical, 10)
-                    .background(.ultraThinMaterial, in: Capsule())
-                    .overlay(Capsule().stroke(b.theme.border))
+                    .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: b.theme.isRuines ? 4 : 22))
+                    .overlay(RoundedRectangle(cornerRadius: b.theme.isRuines ? 4 : 22).stroke(b.theme.isRuines ? b.theme.accent.opacity(0.5) : b.theme.border))
+                    .fontWidth(b.theme.isRuines ? .condensed : .standard)
                     .padding(.top, 8)
                     .transition(.move(edge: .top).combined(with: .opacity))
             }

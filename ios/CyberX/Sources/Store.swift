@@ -17,7 +17,9 @@ struct Bookmark: Codable, Hashable, Identifiable {
 }
 
 struct Settings: Codable {
-    var theme = "cyber"
+    var theme = "ruines"
+    /// Passage unique au thème « Ruines » (l'ancien thème par défaut est remplacé une fois).
+    var daRuines = true
     var search = "duckduckgo"
     var adblock = true
     var allowlist: [String] = []
@@ -26,7 +28,12 @@ struct Settings: Codable {
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        theme = (try? c.decodeIfPresent(String.self, forKey: .theme)) ?? "cyber"
+        theme = (try? c.decodeIfPresent(String.self, forKey: .theme)) ?? "ruines"
+        daRuines = (try? c.decodeIfPresent(Bool.self, forKey: .daRuines)) ?? false
+        if !daRuines {
+            if theme == "cyber" { theme = "ruines" }
+            daRuines = true
+        }
         search = (try? c.decodeIfPresent(String.self, forKey: .search)) ?? "duckduckgo"
         adblock = (try? c.decodeIfPresent(Bool.self, forKey: .adblock)) ?? true
         allowlist = (try? c.decodeIfPresent([String].self, forKey: .allowlist)) ?? []

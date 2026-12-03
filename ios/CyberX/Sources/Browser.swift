@@ -60,7 +60,7 @@ enum Panel: String, Identifiable {
 
 /// Le navigateur : onglets, profils (normal / secret), bouclier, persistance.
 @MainActor
-final class BrowserModel: NSObject, ObservableObject, WKNavigationDelegate, WKUIDelegate {
+final class BrowserModel: NSObject, ObservableObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler {
     @Published var tabs: [Tab] = []
     @Published var activeID: UUID?
     @Published var theme: Theme
@@ -80,6 +80,47 @@ final class BrowserModel: NSObject, ObservableObject, WKNavigationDelegate, WKUI
     private var timer: Timer?
 
     var active: Tab? { tabs.first { $0.id == activeID } }
+
+    // MARK: Page d'accueil (vue WebKit partagée)
+
+    /// Pont JavaScript → appli : la page d'accueil appelle window.ipc.postMessage('nav:…').
+    private static let ipcShim = WKUserScript(source: """
+    window.ipc = { postMessage: function (m) { window.webkit.messageHandlers.cyberx.postMessage(String(m)); } };
+    """, injectionTime: .atDocumentStart, forMainFrameOnly: true)
+
+    lazy var startWebView: WKWebView = {
+        let config = WKWebViewConfiguration()
+        config.userContentController.addUserScript(Self.ipcShim)
+        config.userContentController.add(self, name: "cyberx")
+        let wv = WKWebView(frame: .zero, configuration: config)
+        wv.isOpaque = false
+        wv.backgroundColor = .black
+        wv.scrollView.isScrollEnabled = false
+        wv.scrollView.contentInsetAdjustmentBehavior = .never
+        wv.navigationDelegate = self
+        return wv
+    }()
+    private var startSignature = ""
+
+    /// Recharge la page d'accueil si le thème, les favoris ou le mode privé ont changé.
+    func refreshStartPage(isPrivate: Bool) {
+        let sig = "\(theme.id)|\(engine.id)|\(isPrivate)|\(store.bookmarks.prefix(8).map { $0.url }.joined())"
+        guard sig != startSignature else { return }
+        startSignature = sig
+        let html = StartPageHTML.build(theme: theme, engine: engine, bookmarks: store.bookmarks, isPrivate: isPrivate)
+        startWebView.loadHTMLString(html, baseURL: URL(string: "https://cyberx.local/"))
+    }
+
+    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard let body = message.body as? String, body.hasPrefix("nav:") else { return }
+        haptic()
+        navigate(String(body.dropFirst(4)))
+    }
+
+    /// Petit retour haptique pour les actions (ouvrir, fermer, favori…).
+    func haptic(_ style: UIImpactFeedbackGenerator.FeedbackStyle = .light) {
+        UIImpactFeedbackGenerator(style: style).impactOccurred()
+    }
     var engine: SearchEngine { SearchEngine.get(store.settings.search) }
     var settings: Settings { store.settings }
 
@@ -154,22 +195,26 @@ final class BrowserModel: NSObject, ObservableObject, WKNavigationDelegate, WKUI
     @discardableResult
     func newTab(isPrivate: Bool = false, url: URL? = nil) -> Tab {
         let tab = Tab(webView: makeWebView(isPrivate: isPrivate), isPrivate: isPrivate, showsStart: url == nil)
-        tabs.append(tab)
-        activeID = tab.id
+        withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
+            tabs.append(tab)
+            activeID = tab.id
+        }
         if let url { load(url, in: tab) }
         sessionDirty = true
         return tab
     }
 
     func select(_ tab: Tab) {
-        activeID = tab.id
+        haptic()
+        withAnimation(.easeInOut(duration: 0.25)) { activeID = tab.id }
         sessionDirty = true
     }
 
     func close(_ tab: Tab) {
         tab.webView.stopLoading()
         guard let i = tabs.firstIndex(where: { $0.id == tab.id }) else { return }
-        tabs.remove(at: i)
+        haptic()
+        _ = withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) { tabs.remove(at: i) }
         if tabs.isEmpty {
             newTab()
         } else if activeID == tab.id {
@@ -231,6 +276,7 @@ final class BrowserModel: NSObject, ObservableObject, WKNavigationDelegate, WKUI
         guard let tab = active, !tab.showsStart, let u = tab.url?.absoluteString, u.hasPrefix("http") else { return }
         let was = store.isBookmarked(u)
         store.toggleBookmark(url: u, title: tab.title)
+        haptic(.medium)
         revision += 1
         show(was ? "Retiré des favoris" : "★ Ajouté aux favoris")
     }
@@ -252,10 +298,10 @@ final class BrowserModel: NSObject, ObservableObject, WKNavigationDelegate, WKUI
     }
 
     func show(_ message: String) {
-        toast = message
+        withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) { toast = message }
         Task {
             try? await Task.sleep(nanoseconds: 2_200_000_000)
-            if toast == message { toast = nil }
+            if toast == message { withAnimation(.easeOut(duration: 0.3)) { toast = nil } }
         }
     }
 
@@ -446,6 +492,16 @@ final class BrowserModel: NSObject, ObservableObject, WKNavigationDelegate, WKUI
 
     func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction,
                  decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+        if webView === startWebView {
+            if navigationAction.navigationType == .linkActivated, let url = navigationAction.request.url,
+               ["http", "https"].contains(url.scheme?.lowercased() ?? "") {
+                if let tab = active { load(url, in: tab) } else { newTab(url: url) }
+                decisionHandler(.cancel)
+            } else {
+                decisionHandler(.allow)
+            }
+            return
+        }
         if let url = navigationAction.request.url, let scheme = url.scheme?.lowercased(),
            !["http", "https", "about", "data", "blob", "file"].contains(scheme) {
             // tel:, mailto:, applis… : ouverts par iOS.
@@ -460,7 +516,7 @@ final class BrowserModel: NSObject, ObservableObject, WKNavigationDelegate, WKUI
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-        guard let tab = tab(for: webView) else { return }
+        guard webView !== startWebView, let tab = tab(for: webView) else { return }
         let on = shieldActive(on: webView.url?.host)
         webView.evaluateJavaScript("window.__cyberxShield = \(on);", completionHandler: nil)
         if !tab.isPrivate, let u = webView.url?.absoluteString, u.hasPrefix("http") {

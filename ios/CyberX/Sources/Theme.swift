@@ -22,12 +22,25 @@ struct Theme: Identifiable, Equatable {
     let accent: Color
     let accent2: Color
     let border: Color
+    /// Couleurs d'origine (pour la page d'accueil web).
+    let hex: [UInt32]
 
     var isLight: Bool { id == "light" }
+    /// Direction artistique « Ruines » (coins vifs, police étroite, accents ambre).
+    var isRuines: Bool { id == "ruines" }
+    var radius: CGFloat { isRuines ? 5 : 16 }
+
+    /// Variables CSS identiques à celles de CyberX sur PC.
+    var css: String {
+        let keys = ["--bg", "--surface", "--surface2", "--text", "--muted", "--accent", "--accent2", "--border"]
+        let vars = zip(keys, hex).map { "\($0):#\(String(format: "%06x", $1));" }.joined()
+        return ":root{\(vars)--font:-apple-system, system-ui, sans-serif;}"
+    }
 
     init(_ id: String, _ name: String, _ c: [UInt32]) {
         self.id = id
         self.name = name
+        hex = c
         bg = Color(hex: c[0]); surface = Color(hex: c[1]); surface2 = Color(hex: c[2]); text = Color(hex: c[3])
         muted = Color(hex: c[4]); accent = Color(hex: c[5]); accent2 = Color(hex: c[6]); border = Color(hex: c[7])
     }
@@ -35,6 +48,7 @@ struct Theme: Identifiable, Equatable {
 
 enum Themes {
     static let all: [Theme] = [
+        Theme("ruines", "Ruines", [0x0d0c0a, 0x16140f, 0x211d16, 0xe8dcc4, 0x8d826b, 0xffb347, 0xc4572e, 0x2c271e]),
         Theme("cyber", "Cyber Néon", [0x0a0e17, 0x111827, 0x1a2234, 0xe6f1ff, 0x7d8ba6, 0x00e5ff, 0xff2bd6, 0x22304a]),
         Theme("midnight", "Minuit", [0x121214, 0x1c1c20, 0x26262c, 0xececf1, 0x9a9aa6, 0xfb542b, 0x8b5cf6, 0x2e2e35]),
         Theme("light", "Clair", [0xeef0f4, 0xffffff, 0xe3e6ed, 0x1a1d24, 0x6b7280, 0x2563eb, 0xdb2777, 0xd5d9e2]),

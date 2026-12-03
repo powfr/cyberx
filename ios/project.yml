@@ -7,7 +7,7 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "0.1.0"
+    MARKETING_VERSION: "0.2.0"
     CURRENT_PROJECT_VERSION: "1"
 targets:
   CyberX:
@@ -15,6 +15,13 @@ targets:
     platform: iOS
     sources:
       - path: CyberX
+      # Page d'accueil et scène 3D partagées avec CyberX sur PC.
+      - path: ../src/newtab.html
+        buildPhase: resources
+      - path: ../src/scene3d.js
+        buildPhase: resources
+      - path: ../assets/logo.svg
+        buildPhase: resources
     info:
       path: Info.plist
       properties:

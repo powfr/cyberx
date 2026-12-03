@@ -1,116 +1,60 @@
 import SwiftUI
+import WebKit
 
-/// Page d'accueil : horloge, salutation, fond animé, favoris en raccourcis.
+/// Page d'accueil : la même page que CyberX sur PC (horloge, recherche, raccourcis) et,
+/// avec le thème « Ruines », le quartier en ruines en pixel art 3D (WebGL).
+/// Une seule vue WebKit est partagée par tous les onglets ; la recherche et les raccourcis
+/// sont relayés à l'appli (code secret compris).
 struct StartPage: View {
     @EnvironmentObject var b: BrowserModel
     @ObservedObject var tab: Tab
-    @State private var drift = false
-
-    private var t: Theme { b.theme }
 
     var body: some View {
-        ZStack {
-            t.bg.ignoresSafeArea()
-            aurora
-            ScrollView {
-                VStack(spacing: 26) {
-                    Spacer(minLength: 50)
-                    TimelineView(.periodic(from: .now, by: 1)) { ctx in
-                        VStack(spacing: 6) {
-                            Text(ctx.date, format: .dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits))
-                                .font(.system(size: 68, weight: .thin))
-                                .monospacedDigit()
-                                .foregroundStyle(t.text)
-                            Text(greeting(ctx.date))
-                                .font(.subheadline)
-                                .foregroundStyle(t.muted)
-                        }
-                    }
-                    if tab.isPrivate {
-                        Label("Navigation privée : rien n'est enregistré", systemImage: "eyeglasses")
-                            .font(.footnote)
-                            .foregroundStyle(Color.purple)
-                            .padding(.horizontal, 14).padding(.vertical, 8)
-                            .background(t.surface.opacity(0.8), in: Capsule())
-                    }
-                    tiles
-                    HStack(spacing: 10) {
-                        Image("Logo").resizable().frame(width: 30, height: 30)
-                        Text("CYBERX")
-                            .font(.footnote.weight(.heavy))
-                            .tracking(4)
-                            .foregroundStyle(LinearGradient(colors: [Color(hex: 0x46f4ff), Color(hex: 0xff52dc)],
-                                                            startPoint: .leading, endPoint: .trailing))
-                    }
-                    .opacity(0.9)
-                    .padding(.top, 10)
-                    Spacer(minLength: 30)
-                }
-                .frame(maxWidth: .infinity)
-                .padding(.horizontal, 20)
-            }
-            .scrollDismissesKeyboard(.immediately)
-        }
-        .onAppear {
-            withAnimation(.easeInOut(duration: 14).repeatForever(autoreverses: true)) { drift = true }
-        }
+        StartWebView(webView: b.startWebView)
+            .ignoresSafeArea(edges: .top)
+            .onAppear { b.refreshStartPage(isPrivate: tab.isPrivate) }
+            .onChange(of: b.revision) { _, _ in b.refreshStartPage(isPrivate: tab.isPrivate) }
+            .onChange(of: b.theme.id) { _, _ in b.refreshStartPage(isPrivate: tab.isPrivate) }
+    }
+}
+
+struct StartWebView: UIViewRepresentable {
+    let webView: WKWebView
+    func makeUIView(context: Context) -> WKWebView { webView }
+    func updateUIView(_ uiView: WKWebView, context: Context) {}
+}
+
+/// Construit la page d'accueil à partir des fichiers partagés avec la version PC.
+enum StartPageHTML {
+    private static func resource(_ name: String, _ ext: String) -> String {
+        guard let url = Bundle.main.url(forResource: name, withExtension: ext),
+              let text = try? String(contentsOf: url, encoding: .utf8) else { return "" }
+        return text
     }
 
-    private var aurora: some View {
-        GeometryReader { geo in
-            ZStack {
-                Circle()
-                    .fill(tab.isPrivate ? Color.purple : t.accent)
-                    .frame(width: geo.size.width * 1.1)
-                    .offset(x: drift ? geo.size.width * 0.25 : -geo.size.width * 0.35,
-                            y: drift ? -geo.size.height * 0.15 : -geo.size.height * 0.35)
-                Circle()
-                    .fill(tab.isPrivate ? Color.pink : t.accent2)
-                    .frame(width: geo.size.width * 1.0)
-                    .offset(x: drift ? -geo.size.width * 0.3 : geo.size.width * 0.35,
-                            y: drift ? geo.size.height * 0.2 : geo.size.height * 0.4)
-            }
-            .frame(width: geo.size.width, height: geo.size.height)
-            .blur(radius: 90)
-            .opacity(t.isLight ? 0.25 : 0.4)
-        }
-        .ignoresSafeArea()
-        .allowsHitTesting(false)
+    private static let template = resource("newtab", "html")
+    private static let scene = resource("scene3d", "js")
+    private static let logo = resource("logo", "svg")
+
+    /// JSON sûr à insérer dans une balise <script>.
+    private static func json(_ value: Any) -> String {
+        guard let data = try? JSONSerialization.data(withJSONObject: value, options: [.fragmentsAllowed]),
+              let text = String(data: data, encoding: .utf8) else { return "null" }
+        return text.replacingOccurrences(of: "<", with: "\\u003c")
     }
 
-    private var tiles: some View {
-        _ = b.revision
-        let bookmarks = Array(b.store.bookmarks.prefix(8))
-        return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 4), spacing: 18) {
-            ForEach(bookmarks) { bm in
-                Button {
-                    if let url = URL(string: bm.url) { b.load(url, in: tab) }
-                } label: {
-                    VStack(spacing: 7) {
-                        let host = hostOf(bm.url)
-                        Text(String(host.prefix(1)).uppercased())
-                            .font(.title3.weight(.heavy))
-                            .foregroundStyle(.white)
-                            .frame(width: 54, height: 54)
-                            .background(LinearGradient(colors: siteColors(host), startPoint: .topLeading, endPoint: .bottomTrailing),
-                                        in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                            .shadow(color: .black.opacity(0.25), radius: 8, y: 4)
-                        Text(bm.title)
-                            .font(.caption2)
-                            .foregroundStyle(t.muted)
-                            .lineLimit(1)
-                    }
-                }
-                .buttonStyle(.plain)
-            }
-        }
-        .padding(.top, 6)
-    }
-
-    private func greeting(_ date: Date) -> String {
-        let h = Calendar.current.component(.hour, from: date)
-        let word = h < 5 ? "Bonne nuit" : h < 12 ? "Bonjour" : h < 18 ? "Bon après-midi" : "Bonsoir"
-        let day = date.formatted(.dateTime.weekday(.wide).day().month(.wide).locale(Locale(identifier: "fr_FR")))
-        return "\(word) · \(day)"
+    static func build(theme: Theme, engine: SearchEngine, bookmarks: [Bookmark], isPrivate: Bool) -> String {
+        let tiles = bookmarks.prefix(8).map { ["url": $0.url, "title": $0.title] }
+        return template
+            .replacingOccurrences(of: "{{LOGO}}", with: logo)
+            .replacingOccurrences(of: "{{SCENE3D}}", with: scene)
+            .replacingOccurrences(of: "{{THEME_CSS}}", with: theme.css)
+            .replacingOccurrences(of: "{{THEME_ID}}", with: theme.id)
+            .replacingOccurrences(of: "{{SEARCH_PREFIX}}", with: json(engine.prefix))
+            .replacingOccurrences(of: "{{ENGINE_NAME}}", with: json(engine.name))
+            .replacingOccurrences(of: "{{TILES}}", with: json(tiles))
+            .replacingOccurrences(of: "{{PRIVATE}}", with: isPrivate ? "true" : "false")
+            .replacingOccurrences(of: "<meta charset=\"utf-8\">",
+                                  with: "<meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover\">")
     }
 }

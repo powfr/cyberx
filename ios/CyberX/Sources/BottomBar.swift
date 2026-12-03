@@ -1,6 +1,16 @@
 import SwiftUI
 import WebKit
 
+/// Bouton qui s'enfonce légèrement quand on appuie dessus.
+struct PressStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.88 : 1)
+            .opacity(configuration.isPressed ? 0.7 : 1)
+            .animation(.spring(response: 0.25, dampingFraction: 0.6), value: configuration.isPressed)
+    }
+}
+
 struct Suggestion: Identifiable {
     let icon: String
     let title: String
@@ -23,7 +33,7 @@ struct BottomBar: View {
                 suggestions
             }
             addressField
-            if !focused { toolbar }
+            if !focused { toolbar.transition(.move(edge: .bottom).combined(with: .opacity)) }
         }
         .padding(.horizontal, 12)
         .padding(.top, 8)
@@ -76,11 +86,14 @@ struct BottomBar: View {
         }
         .padding(.horizontal, 14)
         .frame(height: 46)
-        .background(t.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .background(t.surface, in: RoundedRectangle(cornerRadius: t.radius, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
+            RoundedRectangle(cornerRadius: t.radius, style: .continuous)
                 .stroke(focused ? t.accent : (b.secret ? Color.orange.opacity(0.7) : t.border), lineWidth: focused ? 1.5 : 1)
         )
+        .shadow(color: focused && t.isRuines ? t.accent.opacity(0.25) : .clear, radius: 12)
+        .fontWidth(t.isRuines ? .condensed : .standard)
+        .animation(.easeOut(duration: 0.2), value: focused)
         .onChange(of: focused) { _, isFocused in
             if isFocused { text = display } else { text = display }
         }
@@ -123,8 +136,8 @@ struct BottomBar: View {
                 row(icon: it.icon, title: it.title, subtitle: it.url) { submit(it.url) }
             }
         }
-        .background(t.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(t.border))
+        .background(t.surface, in: RoundedRectangle(cornerRadius: t.radius, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: t.radius, style: .continuous).stroke(t.border))
         .transition(.opacity.combined(with: .move(edge: .bottom)))
     }
 
@@ -161,7 +174,7 @@ struct BottomBar: View {
                 Text("\(b.tabs.count)")
                     .font(.footnote.weight(.bold))
                     .frame(width: 24, height: 24)
-                    .overlay(RoundedRectangle(cornerRadius: 6).stroke(t.text, lineWidth: 1.6))
+                    .overlay(RoundedRectangle(cornerRadius: t.isRuines ? 2 : 6).stroke(t.isRuines ? t.accent : t.text, lineWidth: 1.6))
                     .foregroundStyle(t.text)
                     .frame(width: 44, height: 40)
             }
@@ -176,8 +189,9 @@ struct BottomBar: View {
             Image(systemName: name)
                 .font(.system(size: 19, weight: .medium))
                 .frame(width: 44, height: 40)
-                .foregroundStyle(enabled ? t.text : t.muted.opacity(0.5))
+                .foregroundStyle(enabled ? (t.isRuines ? Color(hex: 0xcdbf9f) : t.text) : t.muted.opacity(0.5))
         }
+        .buttonStyle(PressStyle())
         .disabled(!enabled)
     }
 }

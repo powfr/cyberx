@@ -142,6 +142,20 @@
   body.t-ruines .brand span { background: linear-gradient(90deg, #ffb347, #c4572e); -webkit-background-clip:text; letter-spacing:6px; }
   body.t-ruines .hint { color:#7d735f; letter-spacing:1px; }
   body.t-ruines .priv { border-radius:4px; background: rgba(14,13,11,.7); }
+  /* Téléphone */
+  @media (max-width: 600px) {
+    body { padding: 20px 16px; gap:18px; }
+    .clock { font-size:60px; }
+    body.t-ruines .clock { font-size:72px; letter-spacing:4px; }
+    .greet { font-size:12px; }
+    body.t-ruines .greet { letter-spacing:2px; font-size:11px; }
+    body.three { padding: 9vh 16px 3vh; gap:12px; }
+    body.three .clock { font-size:64px; }
+    .search, body.t-ruines .search { height:50px; padding:0 16px; }
+    .search input { font-size:16px; }
+    body.t-ruines .tiles, body.three .tiles { grid-template-columns:repeat(4, 1fr); width:100%; }
+    .hint { display:none; }
+  }
   @media (prefers-reduced-motion: reduce) {
     .lamp, .fog, .grain, .aurora::before, .aurora::after, .ui { animation:none !important; }
   }

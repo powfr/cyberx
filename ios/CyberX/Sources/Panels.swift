@@ -12,9 +12,11 @@ struct TabsView: View {
                     ForEach(b.tabs) { tab in
                         TabCard(tab: tab, active: tab.id == b.activeID)
                             .onTapGesture { b.select(tab); dismiss() }
+                            .transition(.scale(scale: 0.8).combined(with: .opacity))
                     }
                 }
                 .padding(16)
+                .animation(.spring(response: 0.35, dampingFraction: 0.8), value: b.tabs.count)
             }
             .background(b.theme.bg)
             .navigationTitle(b.secret ? "🔒 Onglets secrets" : "\(b.tabs.count) onglet\(b.tabs.count > 1 ? "s" : "")")
@@ -60,13 +62,15 @@ struct TabCard: View {
                 }
                 .buttonStyle(.plain)
             }
-            Text(tab.displayTitle).font(.subheadline.weight(.semibold)).foregroundStyle(t.text).lineLimit(2)
+            Text(t.isRuines ? tab.displayTitle.uppercased() : tab.displayTitle)
+                .font(.subheadline.weight(.semibold)).fontWidth(t.isRuines ? .condensed : .standard)
+                .foregroundStyle(t.text).lineLimit(2)
             Text(host.isEmpty ? " " : host).font(.caption).foregroundStyle(t.muted).lineLimit(1)
         }
         .padding(14)
         .frame(maxWidth: .infinity, minHeight: 130, alignment: .topLeading)
-        .background(t.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous)
+        .background(t.surface, in: RoundedRectangle(cornerRadius: t.isRuines ? 4 : 18, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: t.isRuines ? 4 : 18, style: .continuous)
             .stroke(active ? (tab.isPrivate ? Color.purple : t.accent) : t.border, lineWidth: active ? 2 : 1))
     }
 }

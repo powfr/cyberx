@@ -5,7 +5,7 @@ name: iOS
 on:
   push:
     branches: [main]
-    paths: ['ios/**', '.github/workflows/ios.yml']
+    paths: ['ios/**', '.github/workflows/ios.yml', 'src/newtab.html', 'src/scene3d.js', 'assets/logo.svg']
   workflow_dispatch:
 
 permissions:
